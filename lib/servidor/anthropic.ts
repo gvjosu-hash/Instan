@@ -7,6 +7,7 @@ import {
   ESQUEMA_IDENTIFICACION,
   ESQUEMA_VALUACION,
   promptBusqueda,
+  promptEstimacion,
   promptIdentificacion,
   promptValuacion,
 } from "./prompts";
@@ -171,6 +172,25 @@ export function crearProveedorAnthropic(apiKey: string, modelo: string): Proveed
         });
         verificarParada(m);
         return validar(BorradorValuacionZ, extraerJSON(textoFinal(m)), "valuación");
+      } catch (e) {
+        traducirError(e);
+      }
+    },
+
+    async estimar(ident, nota) {
+      try {
+        const m = await client.beta.messages.create({
+          model: modelo,
+          max_tokens: 8000,
+          ...OPCIONES_FALLBACK,
+          output_config: {
+            effort: "medium",
+            format: { type: "json_schema", schema: ESQUEMA_VALUACION as unknown as Record<string, unknown> },
+          },
+          messages: [{ role: "user", content: promptEstimacion(ident, nota) }],
+        });
+        verificarParada(m);
+        return validar(BorradorValuacionZ, extraerJSON(textoFinal(m)), "estimación");
       } catch (e) {
         traducirError(e);
       }

@@ -26,9 +26,18 @@ PWA (Next.js App Router + Tailwind CSS) para **fotografiar o subir la imagen de 
 git clone <url-de-tu-repo> valuador
 cd valuador
 npm install
-cp .env.example .env.local
-# edita .env.local y pega tus llaves
+npm run configurar      # asistente: pide tu llave, la prueba y crea .env.local
 ```
+
+`npm run configurar`:
+- prueba tu llave de Gemini y elige un modelo que responda con tu cuenta;
+- revisa si tu cuenta tiene cuota para Google Search;
+- prueba tu llave de Tavily (opcional);
+- escribe `.env.local` en la raíz del proyecto, conservando lo que ya tenías.
+
+Manual: `cp .env.example .env.local` y edítalo.
+
+> Next.js sólo lee `.env.local` al arrancar: **reinicia el servidor** después de configurar.
 
 Combinaciones válidas en `.env.local`:
 
@@ -95,6 +104,16 @@ Notas:
   y abre `https://<IP-de-tu-PC>:3000` aceptando la advertencia del certificado autofirmado. En producción (Vercel, etc.) ya tendrás HTTPS real.
 
 - Modo producción en red local: `npm run build && npm run start:red`.
+
+### Modo de respaldo: estimación sin búsqueda en vivo
+
+Si la búsqueda en vivo no está disponible (sin cuota de Google Search, llave de Tavily inválida o sin resultados), la app **no se detiene**:
+1. La IA genera una descripción detallada de la foto (marca, modelo, estado, accesorios faltantes).
+2. Con esa descripción estima el precio nuevo y el rango usado en MXN.
+3. El resultado se marca como **"Estimación de la IA, sin precios en vivo"**, con confianza máxima "Medio".
+4. En lugar de comparables, muestra enlaces de búsqueda listos en Mercado Libre, Amazon MX, Facebook Marketplace y Google Shopping.
+
+Con `TAVILY_API_KEY`, o con una cuenta de Gemini con facturación, vuelves al modo de precios reales.
 
 ## 5. Cómo funciona el pipeline (`POST /api/valuar`)
 

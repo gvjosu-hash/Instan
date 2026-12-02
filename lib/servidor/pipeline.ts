@@ -61,7 +61,7 @@ export function sanearValuacion(b: BorradorValuacion, evidencia: Evidencia, iden
 
   let confianza = b.nivel_confianza;
   // Sin fuentes verificables no puede haber confianza alta.
-  if (fuentes.length === 0) {
+  if (fuentes.length === 0 && evidencia.resultados.length > 0) {
     confianza = "Bajo";
     for (const r of evidencia.resultados.slice(0, 4)) {
       fuentes.push({ titulo: r.titulo.slice(0, 140), precio_encontrado: null, url: r.url, dominio: dominioDe(r.url) });
@@ -90,6 +90,18 @@ export function sanearValuacion(b: BorradorValuacion, evidencia: Evidencia, iden
   };
 }
 
+/** Enlaces de búsqueda reales en marketplaces mexicanos para verificar una estimación sin fuentes. */
+export function enlacesDeBusqueda(query: string): Fuente[] {
+  const q = query.trim() || "artículo";
+  const qc = encodeURIComponent(q);
+  return [
+    { titulo: `Buscar "${q}" en Mercado Libre`, url: `https://listado.mercadolibre.com.mx/${encodeURIComponent(q.replace(/\s+/g, "-"))}`, dominio: "mercadolibre.com.mx" },
+    { titulo: `Buscar en Amazon México`, url: `https://www.amazon.com.mx/s?k=${qc}`, dominio: "amazon.com.mx" },
+    { titulo: `Buscar en Facebook Marketplace`, url: `https://www.facebook.com/marketplace/mexico/search?query=${qc}`, dominio: "facebook.com" },
+    { titulo: `Comparar en Google Shopping`, url: `https://www.google.com/search?tbm=shop&gl=mx&hl=es-419&q=${qc}`, dominio: "google.com" },
+  ].map((f) => ({ ...f, precio_encontrado: null }));
+}
+
 export async function ejecutarValuacion({ imagen, nota, alProgresar }: EntradaValuacion): Promise<RespuestaValuacion> {
   const inicio = Date.now();
   const config = obtenerConfig();
@@ -112,22 +124,37 @@ export async function ejecutarValuacion({ imagen, nota, alProgresar }: EntradaVa
   // Paso B — búsqueda de precios en vivo
   const consultas = construirConsultas(ident);
   alProgresar?.("busqueda", `${ident.marca} ${ident.modelo_exacto}`.trim());
-  const evidencia =
-    config.busqueda === "tavily"
-      ? await buscarConTavily(config.tavilyKey!, consultas)
-      : await proveedor.buscar(ident, consultas, nota);
-
-  if (evidencia.resultados.length === 0) {
-    throw new ErrorValuacion(
-      `No encontré publicaciones en internet para "${ident.query_busqueda_optimizada}". Agrega una nota con la marca o modelo exacto e intenta de nuevo.`,
-      422,
-    );
+  let evidencia: Evidencia | null = null;
+  let aviso: string | undefined;
+  try {
+    evidencia =
+      config.busqueda === "tavily"
+        ? await buscarConTavily(config.tavilyKey!, consultas)
+        : await proveedor.buscar(ident, consultas, nota);
+    if (evidencia.resultados.length === 0) {
+      aviso = `No encontré publicaciones en internet para "${ident.query_busqueda_optimizada}".`;
+      evidencia = null;
+    }
+  } catch (e) {
+    // La búsqueda en vivo falló (cuota, llave de búsqueda inválida, red): seguimos con la estimación del modelo.
+    aviso = e instanceof ErrorValuacion ? e.message : "La búsqueda en vivo no está disponible.";
+    console.warn("[pipeline] Búsqueda en vivo no disponible, usando estimación del modelo:", aviso);
   }
 
-  // Paso C — cálculo de valuación
-  alProgresar?.("valuacion", `${evidencia.resultados.length} resultados reales`);
-  const borrador = await proveedor.valuar(ident, evidencia, nota);
-  const valuacion = sanearValuacion(borrador, evidencia, ident);
+  // Paso C — cálculo de valuación (con evidencia real) o estimación de respaldo
+  let valuacion: Valuacion;
+  if (evidencia) {
+    alProgresar?.("valuacion", `${evidencia.resultados.length} resultados reales`);
+    const borrador = await proveedor.valuar(ident, evidencia, nota);
+    valuacion = sanearValuacion(borrador, evidencia, ident);
+  } else {
+    alProgresar?.("valuacion", "Estimando con la descripción (sin búsqueda en vivo)");
+    const borrador = await proveedor.estimar(ident, nota);
+    const vacia: Evidencia = { resultados: [], consultas };
+    valuacion = sanearValuacion({ ...borrador, fuentes: [] }, vacia, ident);
+    valuacion.fuentes = enlacesDeBusqueda(ident.query_busqueda_optimizada || `${ident.marca} ${ident.modelo_exacto}`);
+    if (valuacion.nivel_confianza === "Alto") valuacion.nivel_confianza = "Medio";
+  }
 
   return {
     identificacion: ident,
@@ -136,8 +163,10 @@ export async function ejecutarValuacion({ imagen, nota, alProgresar }: EntradaVa
       proveedor_vision: config.vision,
       modelo: config.modelo,
       proveedor_busqueda: config.busqueda,
-      consultas: evidencia.consultas,
-      resultados_analizados: evidencia.resultados.length,
+      modo: evidencia ? "busqueda_en_vivo" : "estimacion_modelo",
+      aviso,
+      consultas: evidencia?.consultas ?? consultas,
+      resultados_analizados: evidencia?.resultados.length ?? 0,
       duracion_ms: Date.now() - inicio,
       fecha: new Date().toISOString(),
     },

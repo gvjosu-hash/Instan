@@ -11,7 +11,7 @@ export interface Config {
   tavilyKey?: string;
 }
 
-const limpio = (v: string | undefined) => (v && v.trim() ? v.trim() : undefined);
+const limpio = (v: string | undefined | null) => (v && v.trim() ? v.trim() : undefined);
 
 export function leerConfig(): { config: Config | null; estado: EstadoServicio } {
   const geminiKey = limpio(process.env.GEMINI_API_KEY);
@@ -36,27 +36,21 @@ export function leerConfig(): { config: Config | null; estado: EstadoServicio } 
         ? limpio(process.env.ANTHROPIC_MODEL) ?? "claude-opus-5-5"
         : null;
 
-  let busqueda: ProveedorBusqueda | null = null;
   const nativa: ProveedorBusqueda | null =
     vision === "gemini" ? "google-search-grounding" : vision === "anthropic" ? "claude-web-search" : null;
-  if (busquedaPreferida === "nativa") busqueda = nativa;
-  else if (tavilyKey) busqueda = "tavily";
-  else busqueda = nativa;
+  const busqueda: ProveedorBusqueda | null = busquedaPreferida === "nativa" ? nativa : tavilyKey ? "tavily" : nativa;
 
   const estado: EstadoServicio = { listo: Boolean(vision && busqueda), vision, modelo, busqueda, faltantes };
   if (!vision || !busqueda || !modelo) return { config: null, estado };
 
-  return {
-    config: { vision, modelo, busqueda, geminiKey, anthropicKey, tavilyKey },
-    estado,
-  };
+  return { config: { vision, modelo, busqueda, geminiKey, anthropicKey, tavilyKey }, estado };
 }
 
 export function obtenerConfig(): Config {
   const { config, estado } = leerConfig();
   if (!config) {
     throw new ErrorValuacion(
-      `El servidor no está configurado. Falta: ${estado.faltantes.join(", ")}. Revisa tu archivo .env.local y reinicia el servidor.`,
+      `Falta la llave de la IA (${estado.faltantes.join(", ")}). En tu PC ejecuta \"npm run configurar\" dentro de la carpeta del proyecto y luego reinicia el servidor.`,
       503,
     );
   }

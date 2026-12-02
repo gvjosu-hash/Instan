@@ -4,6 +4,7 @@
   "private": true,
   "description": "PWA para estimar el valor comercial de artículos físicos en MXN a partir de una foto y búsquedas reales en internet.",
   "scripts": {
+    "configurar": "node scripts/configurar.mjs",
     "dev": "next dev",
     "dev:red": "next dev --hostname 0.0.0.0 --port 3000",
     "dev:https": "next dev --hostname 0.0.0.0 --port 3000 --experimental-https",

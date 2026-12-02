@@ -30,6 +30,7 @@ export const IdentificacionZ = z.object({
   categoria: texto,
   estado_fisico_aparente: z.enum(["nuevo", "buen estado", "desgastado"]).catch("buen estado"),
   detalles_estado: texto,
+  descripcion: texto,
   query_busqueda_optimizada: texto,
   es_identificable: z.coerce.boolean().catch(true),
 });

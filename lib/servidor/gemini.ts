@@ -7,6 +7,7 @@ import {
   ESQUEMA_IDENTIFICACION,
   ESQUEMA_VALUACION,
   promptBusqueda,
+  promptEstimacion,
   promptIdentificacion,
   promptValuacion,
 } from "./prompts";
@@ -157,6 +158,22 @@ export function crearProveedorGemini(apiKey: string, modeloConfigurado: string):
           },
         });
         return validar(BorradorValuacionZ, extraerJSON(textoDe(r)), "valuación");
+      } catch (e) {
+        traducirError(e);
+      }
+    },
+
+    async estimar(ident, nota) {
+      try {
+        const r = await generar({
+          contents: promptEstimacion(ident, nota),
+          config: {
+            temperature: 0.2,
+            responseMimeType: "application/json",
+            responseJsonSchema: ESQUEMA_VALUACION,
+          },
+        });
+        return validar(BorradorValuacionZ, extraerJSON(textoDe(r)), "estimación");
       } catch (e) {
         traducirError(e);
       }

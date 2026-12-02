@@ -11,6 +11,11 @@ export const ESQUEMA_IDENTIFICACION = {
     categoria: { type: "string", description: "Categoría del artículo (ej. Smartphone, Herramienta eléctrica, Joyería de oro, Consola de videojuegos)." },
     estado_fisico_aparente: { type: "string", enum: ["nuevo", "buen estado", "desgastado"] },
     detalles_estado: { type: "string", description: "Qué se observa en la foto que justifica el estado: rayones, empaque, golpes, óxido, etc. Máximo 2 frases." },
+    descripcion: {
+      type: "string",
+      description:
+        "Descripción detallada en español de lo que se ve: tipo de artículo, marca, línea, color, materiales, voltaje/capacidad, accesorios incluidos o faltantes (batería, cargador, caja) y señas de uso. 3 a 5 frases.",
+    },
     query_busqueda_optimizada: { type: "string", description: "Consulta corta (3 a 8 palabras) en español para buscar el precio en tiendas de México. Sin la palabra 'precio'." },
     es_identificable: { type: "boolean", description: "false si la foto no muestra un artículo físico valuable o es demasiado borrosa." },
   },
@@ -20,6 +25,7 @@ export const ESQUEMA_IDENTIFICACION = {
     "categoria",
     "estado_fisico_aparente",
     "detalles_estado",
+    "descripcion",
     "query_busqueda_optimizada",
     "es_identificable",
   ],
@@ -144,6 +150,37 @@ export function promptValuacion(ident: Identificacion, evidencia: Evidencia, not
   ]
     .filter((l) => l !== "")
     .join("\n");
+}
+
+/* ─────────────── Paso C de respaldo: estimación sin búsqueda en vivo ─────────────── */
+
+export function promptEstimacion(ident: Identificacion, nota: string): string {
+  const hoy = new Date().toLocaleDateString("es-MX", { year: "numeric", month: "long", day: "numeric" });
+  return [
+    `Fecha de hoy: ${hoy}. Eres un valuador profesional del mercado mexicano de segunda mano`,
+    "(Mercado Libre, Facebook Marketplace, casas de empeño como Nacional Monte de Piedad, First Cash, Dondé).",
+    "",
+    "No hay acceso a búsqueda en internet en este momento. Estima el valor usando tu conocimiento",
+    "de precios de venta en México para este tipo de artículo.",
+    "",
+    "DESCRIPCIÓN DEL ARTÍCULO (generada a partir de la foto):",
+    `- Marca: ${ident.marca}`,
+    `- Modelo: ${ident.modelo_exacto}`,
+    `- Categoría: ${ident.categoria}`,
+    `- Estado físico aparente: ${ident.estado_fisico_aparente} (${ident.detalles_estado})`,
+    `- Descripción: ${ident.descripcion}`,
+    nota ? `- Nota del usuario (prioritaria): ${nota}` : "- Sin nota del usuario.",
+    "",
+    "INSTRUCCIONES:",
+    "1. Estima el precio NUEVO típico en tiendas mexicanas (Home Depot, Amazon MX, Liverpool, Walmart, Coppel, etc.) en MXN.",
+    "2. Estima el rango de venta USADO en el estado observado: 'nuevo' ≈ 85–100% del nuevo; 'buen estado' ≈ 55–80%;",
+    "   'desgastado' ≈ 30–55%. Descuenta accesorios faltantes que se noten en la foto (ej. herramienta sin batería ni cargador).",
+    "3. Debe cumplirse valor_minimo ≤ valor_promedio ≤ valor_maximo. Usa cifras realistas, no infladas.",
+    "4. nivel_confianza: 'Medio' si conoces bien el modelo y su precio en México; 'Bajo' en cualquier otro caso. Nunca 'Alto'.",
+    "5. 'fuentes' debe ser un arreglo vacío [] (no hay resultados de internet que citar). No escribas URLs.",
+    "6. En 'justificacion' explica en 2 a 4 frases cómo llegaste a las cifras y aclara que es una estimación sin precios en vivo.",
+    "Responde únicamente con el JSON solicitado.",
+  ].join("\n");
 }
 
 /** Genera las consultas de búsqueda a partir de la identificación. */

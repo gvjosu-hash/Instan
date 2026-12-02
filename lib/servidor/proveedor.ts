@@ -14,4 +14,6 @@ export interface ProveedorIA {
   buscar(ident: Identificacion, consultas: string[], nota: string): Promise<Evidencia>;
   /** Paso C: cálculo de la valuación a partir de la evidencia real. */
   valuar(ident: Identificacion, evidencia: Evidencia, nota: string): Promise<BorradorValuacion>;
+  /** Paso C de respaldo: estimación con el conocimiento del modelo cuando no hay búsqueda en vivo. */
+  estimar(ident: Identificacion, nota: string): Promise<BorradorValuacion>;
 }

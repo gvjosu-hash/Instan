@@ -10,6 +10,7 @@ import {
   Info,
   Search,
   Share2,
+  Sparkles,
   Tag,
 } from "lucide-react";
 import { useState } from "react";
@@ -39,6 +40,7 @@ export default function Resultado({ respuesta, miniatura, nota, onNueva }: Props
   const { valuacion: v, identificacion: i, meta } = respuesta;
   const [copiado, setCopiado] = useState(false);
   const sinValor = v.valor_estimado_usado.maximo === 0;
+  const esEstimacion = meta.modo === "estimacion_modelo";
 
   const copiar = async () => {
     const texto = resumenTexto(respuesta, nota);
@@ -90,6 +92,12 @@ export default function Resultado({ respuesta, miniatura, nota, onNueva }: Props
           </div>
 
           <div className="p-5 pt-5">
+            {esEstimacion && (
+              <p className="mb-3 flex items-start gap-2 rounded-xl bg-amber-400/10 px-3 py-2 text-xs leading-relaxed text-amber-200 ring-1 ring-amber-400/30">
+                <Sparkles className="mt-0.5 size-3.5 shrink-0" />
+                Estimación de la IA a partir de la descripción de la foto, sin precios en vivo. Verifica con los enlaces de búsqueda.
+              </p>
+            )}
             <p className="text-sm text-titanio-400">Valor estimado usado</p>
             {sinValor ? (
               <p className="mt-1 text-2xl font-semibold text-titanio-200">Sin datos suficientes</p>
@@ -140,6 +148,12 @@ export default function Resultado({ respuesta, miniatura, nota, onNueva }: Props
               <dd className="font-medium text-titanio-100">{i.categoria}</dd>
             </div>
             {i.detalles_estado && <p className="col-span-2 text-titanio-300">{i.detalles_estado}</p>}
+            {i.descripcion && (
+              <div className="col-span-2">
+                <dt className="text-titanio-400">Descripción</dt>
+                <dd className="mt-0.5 leading-relaxed text-titanio-200">{i.descripcion}</dd>
+              </div>
+            )}
             {nota && (
               <p className="col-span-2 rounded-xl bg-titanio-900 px-3 py-2 text-titanio-300 ring-1 ring-titanio-700">
                 <span className="text-titanio-400">Tu nota:</span> {nota}
@@ -158,8 +172,12 @@ export default function Resultado({ respuesta, miniatura, nota, onNueva }: Props
       <div className="flex flex-col gap-4">
         {/* Comparables */}
         <article className="superficie rounded-3xl p-5">
-          <h3 className="mb-1 text-sm font-semibold text-titanio-200">Comparables encontrados en internet</h3>
-          <p className="mb-3 text-xs text-titanio-400">Toca para verificar el precio en la publicación original.</p>
+          <h3 className="mb-1 text-sm font-semibold text-titanio-200">
+            {esEstimacion ? "Verifica el precio en estas tiendas" : "Comparables encontrados en internet"}
+          </h3>
+          <p className="mb-3 text-xs text-titanio-400">
+            {esEstimacion ? "Búsquedas listas con el artículo detectado." : "Toca para verificar el precio en la publicación original."}
+          </p>
           {v.fuentes.length === 0 ? (
             <p className="text-sm text-titanio-400">No hubo fuentes verificables.</p>
           ) : (
@@ -177,7 +195,7 @@ export default function Resultado({ respuesta, miniatura, nota, onNueva }: Props
                       <p className="mt-0.5 truncate text-xs text-titanio-400">{f.dominio}</p>
                     </div>
                     <span className={`shrink-0 text-right text-sm font-semibold ${f.precio_encontrado ? "text-precio" : "text-titanio-500"}`}>
-                      {f.precio_encontrado ? mxn(f.precio_encontrado) : "ver precio"}
+                      {f.precio_encontrado ? mxn(f.precio_encontrado) : esEstimacion ? "buscar" : "ver precio"}
                     </span>
                     <ExternalLink className="size-4 shrink-0 text-titanio-500 group-hover:text-naranja-400" />
                   </a>
@@ -185,6 +203,7 @@ export default function Resultado({ respuesta, miniatura, nota, onNueva }: Props
               ))}
             </ul>
           )}
+          {!esEstimacion && (
           <a
             href={busquedaML}
             target="_blank"
@@ -193,6 +212,7 @@ export default function Resultado({ respuesta, miniatura, nota, onNueva }: Props
           >
             <Search className="size-4" /> Buscar más en Mercado Libre
           </a>
+          )}
         </article>
 
         {/* Acciones */}
@@ -222,9 +242,12 @@ export default function Resultado({ respuesta, miniatura, nota, onNueva }: Props
         </button>
 
         <p className="text-center text-[0.7rem] leading-relaxed text-titanio-500">
-          {fecha(meta.fecha)} · {meta.resultados_analizados} resultados analizados · {(meta.duracion_ms / 1000).toFixed(1)} s ·{" "}
-          {meta.proveedor_vision === "gemini" ? "Gemini" : "Claude"} +{" "}
-          {meta.proveedor_busqueda === "tavily" ? "Tavily" : meta.proveedor_busqueda === "google-search-grounding" ? "Google Search" : "Claude Web Search"}
+          {fecha(meta.fecha)} · {(meta.duracion_ms / 1000).toFixed(1)} s · {meta.proveedor_vision === "gemini" ? "Gemini" : "Claude"} ·{" "}
+          {esEstimacion
+            ? "estimación sin búsqueda en vivo"
+            : `${meta.resultados_analizados} resultados de ${
+                meta.proveedor_busqueda === "tavily" ? "Tavily" : meta.proveedor_busqueda === "google-search-grounding" ? "Google Search" : "Claude Web Search"
+              }`}
           <br />
           Estimación orientativa basada en publicaciones públicas; el precio final depende de la negociación.
         </p>

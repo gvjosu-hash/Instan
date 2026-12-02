@@ -10,6 +10,8 @@ export interface Identificacion {
   categoria: string;
   estado_fisico_aparente: EstadoFisico;
   detalles_estado: string;
+  /** Descripción detallada de lo que se ve en la foto (material, color, accesorios, señas de uso). */
+  descripcion: string;
   query_busqueda_optimizada: string;
   es_identificable: boolean;
 }
@@ -53,10 +55,16 @@ export interface Valuacion {
 export type ProveedorVision = "gemini" | "anthropic";
 export type ProveedorBusqueda = "tavily" | "google-search-grounding" | "claude-web-search";
 
+/** busqueda_en_vivo: precios reales de internet. estimacion_modelo: respaldo sin búsqueda. */
+export type ModoValuacion = "busqueda_en_vivo" | "estimacion_modelo";
+
 export interface MetaValuacion {
   proveedor_vision: ProveedorVision;
   modelo: string;
   proveedor_busqueda: ProveedorBusqueda;
+  modo: ModoValuacion;
+  /** Motivo por el que no se pudo usar la búsqueda en vivo (sólo en estimacion_modelo). */
+  aviso?: string;
   consultas: string[];
   resultados_analizados: number;
   duracion_ms: number;

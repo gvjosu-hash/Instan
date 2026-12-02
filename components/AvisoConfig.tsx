@@ -11,8 +11,9 @@ export default function AvisoConfig({ estado }: { estado: EstadoServicio }) {
       <div>
         <p className="font-medium">Falta configurar el servidor</p>
         <p className="mt-0.5 text-amber-200/80">
-          Agrega {estado.faltantes.join(", ")} en <code className="font-mono">.env.local</code> y reinicia{" "}
-          <code className="font-mono">npm run dev</code>.
+          Falta {estado.faltantes.join(", ")}. En tu PC, dentro de la carpeta del proyecto, ejecuta{" "}
+          <code className="rounded bg-black/30 px-1 font-mono">npm run configurar</code> y luego reinicia{" "}
+          <code className="rounded bg-black/30 px-1 font-mono">npm run dev:red</code>.
         </p>
       </div>
     </div>
