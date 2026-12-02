@@ -1,0 +1,37 @@
+{
+  "name": "valuador-instan",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PWA para estimar el valor comercial de artículos físicos en MXN a partir de una foto y búsquedas reales en internet.",
+  "scripts": {
+    "dev": "next dev",
+    "dev:red": "next dev --hostname 0.0.0.0 --port 3000",
+    "dev:https": "next dev --hostname 0.0.0.0 --port 3000 --experimental-https",
+    "build": "next build",
+    "start": "next start",
+    "start:red": "next start --hostname 0.0.0.0 --port 3000",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.16.0",
+    "@google/genai": "^3.6.1",
+    "@supabase/supabase-js": "^2.120.0",
+    "lucide-react": "^1.86.0",
+    "next": "^16.5.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^22.20.7",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~5.9"
+  },
+  "engines": {
+    "node": ">=20.9.0"
+  }
+}

@@ -1,0 +1,29 @@
+# dependencias
+/node_modules
+/.pnp
+.pnp.*
+
+# build
+/.next/
+/out/
+/build
+*.tsbuildinfo
+next-env.d.ts
+
+# certificados locales (next dev --experimental-https)
+/certificates
+
+# logs
+npm-debug.log*
+yarn-debug.log*
+.pnpm-debug.log*
+
+# variables de entorno (NUNCA subir llaves)
+.env
+.env*.local
+.env.development
+.env.production
+
+# sistema
+.DS_Store
+.vercel

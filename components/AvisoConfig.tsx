@@ -1,0 +1,20 @@
+"use client";
+
+import { KeyRound } from "lucide-react";
+import type { EstadoServicio } from "@/lib/tipos";
+
+export default function AvisoConfig({ estado }: { estado: EstadoServicio }) {
+  if (estado.listo) return null;
+  return (
+    <div className="flex gap-3 rounded-2xl bg-amber-400/10 p-4 text-sm text-amber-200 ring-1 ring-amber-400/30">
+      <KeyRound className="mt-0.5 size-5 shrink-0" />
+      <div>
+        <p className="font-medium">Falta configurar el servidor</p>
+        <p className="mt-0.5 text-amber-200/80">
+          Agrega {estado.faltantes.join(", ")} en <code className="font-mono">.env.local</code> y reinicia{" "}
+          <code className="font-mono">npm run dev</code>.
+        </p>
+      </div>
+    </div>
+  );
+}
