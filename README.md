@@ -34,7 +34,7 @@ Combinaciones válidas en `.env.local`:
 
 | Visión (Pasos A y C) | Búsqueda (Paso B) | Variables mínimas |
 |---|---|---|
-| Gemini `gemini-2.5-flash` | Google Search Grounding | `GEMINI_API_KEY` |
+| Gemini `gemini-3.5-flash` | Google Search Grounding ⚠️ | `GEMINI_API_KEY` (requiere facturación activa) |
 | Gemini | Tavily (filtrado a México) | `GEMINI_API_KEY` + `TAVILY_API_KEY` |
 | Claude | Claude web search (servidor de Anthropic) | `ANTHROPIC_API_KEY` |
 | Claude | Tavily | `ANTHROPIC_API_KEY` + `TAVILY_API_KEY` |
@@ -42,6 +42,11 @@ Combinaciones válidas en `.env.local`:
 - Si tienes ambas llaves de visión, `VISION_PROVIDER=gemini|anthropic` decide (por defecto Gemini).
 - Si tienes Tavily pero quieres la búsqueda nativa del modelo: `SEARCH_PROVIDER=nativa`.
 - Modelos configurables con `GEMINI_MODEL` y `ANTHROPIC_MODEL`.
+
+> ⚠️ **Gemini en plan gratuito:**
+> - Las cuentas nuevas de Google AI Studio ya no tienen acceso a `gemini-2.5-flash`. Por eso el predeterminado es `gemini-3.5-flash`.
+> - Si un modelo no existe para tu llave (404) o está saturado (503), la app prueba en orden los de `GEMINI_FALLBACK_MODELS` (por defecto `gemini-3.5-flash-lite,gemini-flash-lite-latest`).
+> - **Google Search Grounding suele no tener cuota en el plan gratuito** (error 429). Con una llave gratuita de Gemini agrega `TAVILY_API_KEY` (Tavily tiene 1,000 búsquedas/mes gratis) o activa la facturación en AI Studio.
 
 Puedes confirmar la configuración en http://localhost:3000/api/estado (nunca muestra las llaves).
 

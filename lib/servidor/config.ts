@@ -31,7 +31,7 @@ export function leerConfig(): { config: Config | null; estado: EstadoServicio } 
 
   const modelo =
     vision === "gemini"
-      ? limpio(process.env.GEMINI_MODEL) ?? "gemini-2.5-flash"
+      ? limpio(process.env.GEMINI_MODEL) ?? "gemini-3.5-flash"
       : vision === "anthropic"
         ? limpio(process.env.ANTHROPIC_MODEL) ?? "claude-opus-5-5"
         : null;
