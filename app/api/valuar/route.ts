@@ -8,36 +8,54 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 
 const MIME_PERMITIDOS = new Set(["image/jpeg", "image/png", "image/webp"]);
-const MAX_BYTES_BASE64 = 8 * 1024 * 1024; // ~6 MB de imagen
+const MAX_FOTOS = 5;
+const MAX_BYTES_FOTO = 3 * 1024 * 1024; // base64 por foto
+const MAX_BYTES_TOTAL = 4 * 1024 * 1024; // bajo el límite de 4.5 MB de Vercel
 const MAX_NOTA = 300;
 
 function errorJSON(mensaje: string, codigo: number) {
   return Response.json({ error: mensaje }, { status: codigo });
 }
 
+function decodificar(dataUrl: unknown): ImagenEntrada | string {
+  if (typeof dataUrl !== "string") return "Imagen inválida.";
+  const m = /^data:(image\/[a-z]+);base64,([A-Za-z0-9+/=\s]+)$/.exec(dataUrl);
+  if (!m) return "Cada imagen debe enviarse como data URL en base64.";
+  if (!MIME_PERMITIDOS.has(m[1])) return "Formato no soportado. Usa JPG, PNG o WEBP.";
+  const base64 = m[2].replace(/\s/g, "");
+  if (base64.length > MAX_BYTES_FOTO) return "Una de las imágenes es demasiado grande.";
+  return { base64, mimeType: m[1] as ImagenEntrada["mimeType"] };
+}
+
 /**
  * POST /api/valuar
- * Body JSON: { imagen: "data:image/jpeg;base64,...", nota?: string }
+ * Body JSON: { imagenes: ["data:image/jpeg;base64,...", ...] (1 a 5), nota?: string }
+ *            (también acepta { imagen: "data:..." } por compatibilidad)
  * Respuesta: stream NDJSON de EventoValuacion (progreso → resultado | error).
  */
 export async function POST(req: Request) {
-  let cuerpo: { imagen?: unknown; nota?: unknown };
+  let cuerpo: { imagen?: unknown; imagenes?: unknown; nota?: unknown };
   try {
     cuerpo = await req.json();
   } catch {
     return errorJSON("El cuerpo de la solicitud debe ser JSON.", 400);
   }
 
-  if (typeof cuerpo.imagen !== "string") return errorJSON("Falta la imagen.", 400);
-  const coincidencia = /^data:(image\/[a-z]+);base64,([A-Za-z0-9+/=\s]+)$/.exec(cuerpo.imagen);
-  if (!coincidencia) return errorJSON("La imagen debe enviarse como data URL en base64.", 400);
-  const [, mime, base64Crudo] = coincidencia;
-  if (!MIME_PERMITIDOS.has(mime)) return errorJSON("Formato no soportado. Usa JPG, PNG o WEBP.", 415);
-  const base64 = base64Crudo.replace(/\s/g, "");
-  if (base64.length > MAX_BYTES_BASE64) return errorJSON("La imagen es demasiado grande (máx. 6 MB).", 413);
+  const crudas = Array.isArray(cuerpo.imagenes) ? cuerpo.imagenes : cuerpo.imagen !== undefined ? [cuerpo.imagen] : [];
+  if (crudas.length === 0) return errorJSON("Falta al menos una imagen.", 400);
+  if (crudas.length > MAX_FOTOS) return errorJSON(`Máximo ${MAX_FOTOS} fotos por valuación.`, 400);
+
+  const imagenes: ImagenEntrada[] = [];
+  for (const c of crudas) {
+    const r = decodificar(c);
+    if (typeof r === "string") return errorJSON(r, r.startsWith("Formato") ? 415 : r.includes("grande") ? 413 : 400);
+    imagenes.push(r);
+  }
+  if (imagenes.reduce((t, i) => t + i.base64.length, 0) > MAX_BYTES_TOTAL) {
+    return errorJSON("Las fotos juntas pesan demasiado. Quita alguna e intenta de nuevo.", 413);
+  }
 
   const nota = typeof cuerpo.nota === "string" ? cuerpo.nota.trim().slice(0, MAX_NOTA) : "";
-  const imagen: ImagenEntrada = { base64, mimeType: mime as ImagenEntrada["mimeType"] };
 
   const codificador = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
@@ -45,7 +63,7 @@ export async function POST(req: Request) {
       const enviar = (e: EventoValuacion) => controlador.enqueue(codificador.encode(JSON.stringify(e) + "\n"));
       try {
         const datos = await ejecutarValuacion({
-          imagen,
+          imagenes,
           nota,
           alProgresar: (paso, detalle) => enviar({ tipo: "progreso", paso, detalle }),
         });

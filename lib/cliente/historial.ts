@@ -6,7 +6,10 @@ import type { RespuestaValuacion } from "@/lib/tipos";
 export interface RegistroHistorial {
   id: string;
   fecha: string;
+  /** Miniatura principal (primera foto). */
   miniatura: string;
+  /** Todas las miniaturas cuando la valuación usó varias fotos. */
+  miniaturas?: string[];
   nota: string;
   respuesta: RespuestaValuacion;
 }

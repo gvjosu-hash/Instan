@@ -9,7 +9,8 @@ export interface ImagenEntrada {
 
 export interface ProveedorIA {
   /** Paso A: identificación visual. */
-  identificar(imagen: ImagenEntrada, nota: string): Promise<Identificacion>;
+  /** Paso A: identificación visual a partir de una o varias fotos del mismo artículo. */
+  identificar(imagenes: ImagenEntrada[], nota: string): Promise<Identificacion>;
   /** Paso B (nativo): búsqueda en vivo con la herramienta de búsqueda del proveedor. */
   buscar(ident: Identificacion, consultas: string[], nota: string): Promise<Evidencia>;
   /** Paso C: cálculo de la valuación a partir de la evidencia real. */

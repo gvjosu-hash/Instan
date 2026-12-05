@@ -17,7 +17,7 @@ import type { ImagenEntrada, ProveedorIA } from "./proveedor";
 import { buscarConTavily } from "./tavily";
 
 export interface EntradaValuacion {
-  imagen: ImagenEntrada;
+  imagenes: ImagenEntrada[];
   nota: string;
   alProgresar?: (paso: PasoPipeline, detalle?: string) => void;
 }
@@ -102,7 +102,7 @@ export function enlacesDeBusqueda(query: string): Fuente[] {
   ].map((f) => ({ ...f, precio_encontrado: null }));
 }
 
-export async function ejecutarValuacion({ imagen, nota, alProgresar }: EntradaValuacion): Promise<RespuestaValuacion> {
+export async function ejecutarValuacion({ imagenes, nota, alProgresar }: EntradaValuacion): Promise<RespuestaValuacion> {
   const inicio = Date.now();
   const config = obtenerConfig();
 
@@ -112,8 +112,8 @@ export async function ejecutarValuacion({ imagen, nota, alProgresar }: EntradaVa
       : crearProveedorAnthropic(config.anthropicKey!, config.modelo);
 
   // Paso A — identificación visual
-  alProgresar?.("identificacion");
-  const ident = await proveedor.identificar(imagen, nota);
+  alProgresar?.("identificacion", imagenes.length > 1 ? `Analizando ${imagenes.length} fotos` : undefined);
+  const ident = await proveedor.identificar(imagenes, nota);
   if (!ident.es_identificable) {
     throw new ErrorValuacion(
       "No logré identificar un artículo valuable en la foto. Intenta con mejor luz, más cerca, o agrega una nota con la marca y modelo.",

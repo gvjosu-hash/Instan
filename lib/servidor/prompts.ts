@@ -32,14 +32,16 @@ export const ESQUEMA_IDENTIFICACION = {
   additionalProperties: false,
 } as const;
 
-export function promptIdentificacion(nota: string): string {
+export function promptIdentificacion(nota: string, numFotos = 1): string {
   return [
     "Eres un valuador experto de artículos de segunda mano en México (casas de empeño, Mercado Libre, Facebook Marketplace).",
-    "Analiza la fotografía y extrae la identificación del artículo principal.",
+    numFotos > 1
+      ? `Recibes ${numFotos} fotografías del MISMO artículo desde distintos ángulos (frente, etiqueta, número de serie, detalles o daños). Combina la información de todas para identificarlo con la mayor precisión posible.`
+      : "Analiza la fotografía y extrae la identificación del artículo principal.",
     "Reglas:",
     "- Lee logotipos, etiquetas, números de modelo, sellos de quilataje y textos impresos si son visibles.",
     "- No inventes un modelo exacto que no puedas sustentar con lo que se ve; si dudas, describe la línea o familia del producto.",
-    "- Evalúa el estado físico SOLO con lo que se ve en la imagen.",
+    "- Evalúa el estado físico SOLO con lo que se ve en las imágenes; si alguna foto muestra daños, tenlos en cuenta.",
     "- La query de búsqueda debe ser la que un comprador mexicano escribiría en Mercado Libre para encontrar exactamente ese artículo.",
     nota
       ? `- El usuario agregó esta nota, que tiene prioridad sobre lo que infieras (capacidad, accesorios, material): "${nota}". Inclúyela en la query si cambia el precio.`

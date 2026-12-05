@@ -55,7 +55,7 @@ export function crearProveedorAnthropic(apiKey: string, modelo: string): Proveed
   const client = new Anthropic({ apiKey, maxRetries: 2 });
 
   return {
-    async identificar(imagen: ImagenEntrada, nota: string): Promise<Identificacion> {
+    async identificar(imagenes: ImagenEntrada[], nota: string): Promise<Identificacion> {
       try {
         const m = await client.beta.messages.create({
           model: modelo,
@@ -69,8 +69,11 @@ export function crearProveedorAnthropic(apiKey: string, modelo: string): Proveed
             {
               role: "user",
               content: [
-                { type: "image", source: { type: "base64", media_type: imagen.mimeType, data: imagen.base64 } },
-                { type: "text", text: promptIdentificacion(nota) },
+                ...imagenes.map((img) => ({
+                  type: "image" as const,
+                  source: { type: "base64" as const, media_type: img.mimeType, data: img.base64 },
+                })),
+                { type: "text", text: promptIdentificacion(nota, imagenes.length) },
               ],
             },
           ],

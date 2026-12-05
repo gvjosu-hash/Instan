@@ -2,7 +2,11 @@
 
 export const TIPOS_ACEPTADOS = ["image/jpeg", "image/png", "image/webp"];
 
+/** Máximo de fotos por valuación (debe coincidir con el servidor). */
+export const MAX_FOTOS = 5;
+
 export interface ImagenComprimida {
+  id: string;
   /** data URL JPEG lista para enviar a /api/valuar */
   dataUrl: string;
   /** miniatura pequeña para el historial */
@@ -56,9 +60,13 @@ function escalar(w: number, h: number, maxAncho: number, maxAlto: number) {
 
 const bytesDeDataUrl = (d: string) => Math.round(((d.length - d.indexOf(",") - 1) * 3) / 4);
 
+/** Tamaño máximo deseado por foto: así 5 fotos caben en una sola solicitud. */
+const OBJETIVO_BYTES = 650 * 1024;
+
 /**
  * Reduce la imagen a un máximo de 1024 px de ancho (y 1600 px de alto para
  * fotos verticales) en JPEG calidad 0.8, y genera una miniatura de 200 px.
+ * Si la foto aún pesa demasiado (mucho detalle), baja la calidad gradualmente.
  */
 export async function comprimirImagen(
   archivo: File,
@@ -72,10 +80,15 @@ export async function comprimirImagen(
   const h = "naturalHeight" in fuente ? fuente.naturalHeight : fuente.height;
 
   const { ancho, alto } = escalar(w, h, maxAncho, maxAlto);
-  const dataUrl = dibujar(fuente, ancho, alto, calidad);
+  let q = calidad;
+  let dataUrl = dibujar(fuente, ancho, alto, q);
+  while (bytesDeDataUrl(dataUrl) > OBJETIVO_BYTES && q > 0.55) {
+    q = Math.round((q - 0.1) * 100) / 100;
+    dataUrl = dibujar(fuente, ancho, alto, q);
+  }
   const mini = escalar(w, h, 200, 200);
   const miniatura = dibujar(fuente, mini.ancho, mini.alto, 0.6);
   if ("close" in fuente) fuente.close();
 
-  return { dataUrl, miniatura, ancho, alto, bytesOriginal: archivo.size, bytesFinal: bytesDeDataUrl(dataUrl) };
+  return { id: crypto.randomUUID(), dataUrl, miniatura, ancho, alto, bytesOriginal: archivo.size, bytesFinal: bytesDeDataUrl(dataUrl) };
 }

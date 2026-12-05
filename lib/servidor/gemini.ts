@@ -80,13 +80,16 @@ export function crearProveedorGemini(apiKey: string, modeloConfigurado: string):
   }
 
   return {
-    async identificar(imagen: ImagenEntrada, nota: string): Promise<Identificacion> {
+    async identificar(imagenes: ImagenEntrada[], nota: string): Promise<Identificacion> {
       try {
         const r = await generar({
           contents: [
             {
               role: "user",
-              parts: [{ inlineData: { mimeType: imagen.mimeType, data: imagen.base64 } }, { text: promptIdentificacion(nota) }],
+              parts: [
+                ...imagenes.map((img) => ({ inlineData: { mimeType: img.mimeType, data: img.base64 } })),
+                { text: promptIdentificacion(nota, imagenes.length) },
+              ],
             },
           ],
           config: {

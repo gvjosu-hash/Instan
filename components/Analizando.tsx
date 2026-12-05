@@ -10,21 +10,40 @@ const PASOS: { id: PasoPipeline; titulo: string; texto: string; Icono: typeof Ey
 ];
 
 interface Props {
-  miniatura: string;
+  miniaturas: string[];
   paso: PasoPipeline;
   detalle?: string;
   onCancelar: () => void;
 }
 
-export default function Analizando({ miniatura, paso, detalle, onCancelar }: Props) {
+export default function Analizando({ miniaturas, paso, detalle, onCancelar }: Props) {
   const actual = PASOS.findIndex((p) => p.id === paso);
 
   return (
-    <section className="flex flex-1 flex-col items-center justify-center gap-8 py-6" aria-live="polite">
-      <div className="relative size-36 overflow-hidden rounded-3xl ring-1 ring-titanio-600">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={miniatura} alt="" className="size-full object-cover opacity-80" />
-        <div className="absolute inset-y-0 w-1/2 animate-barrido bg-gradient-to-r from-transparent via-naranja-500/40 to-transparent" />
+    <section className="animate-entrada flex flex-1 flex-col items-center justify-center gap-8 py-6" aria-live="polite">
+      {/* Fotos apiladas con escaneo */}
+      <div className="relative h-40 w-40">
+        {miniaturas.slice(0, 3).reverse().map((m, i, arr) => {
+          const nivel = arr.length - 1 - i; // 0 = frente
+          return (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              key={m.slice(-24) + i}
+              src={m}
+              alt=""
+              style={{ transform: `rotate(${nivel === 0 ? 0 : nivel === 1 ? -7 : 7}deg) translateY(${nivel * -4}px)` }}
+              className={`absolute inset-0 size-full rounded-3xl object-cover ring-1 ring-titanio-600 ${nivel === 0 ? "opacity-90" : "opacity-40"}`}
+            />
+          );
+        })}
+        <div className="absolute inset-0 overflow-hidden rounded-3xl">
+          <span className="animate-escaneo absolute inset-x-0 h-0.5 bg-naranja-500 shadow-[0_0_16px_3px_rgb(255_107_19/0.6)]" />
+        </div>
+        {miniaturas.length > 1 && (
+          <span className="absolute -right-2 -bottom-2 grid size-9 place-items-center rounded-full bg-naranja-500 text-sm font-bold text-titanio-950 ring-4 ring-titanio-950">
+            {miniaturas.length}
+          </span>
+        )}
       </div>
 
       <ol className="w-full max-w-sm space-y-3">

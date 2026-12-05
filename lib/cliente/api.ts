@@ -4,7 +4,7 @@ import type { EstadoServicio, EventoValuacion, PasoPipeline, RespuestaValuacion 
 
 /** Llama a /api/valuar y procesa el stream NDJSON de progreso. */
 export async function solicitarValuacion(
-  imagen: string,
+  imagenes: string[],
   nota: string,
   alProgresar: (paso: PasoPipeline, detalle?: string) => void,
   signal?: AbortSignal,
@@ -14,7 +14,7 @@ export async function solicitarValuacion(
     r = await fetch("/api/valuar", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ imagen, nota }),
+      body: JSON.stringify({ imagenes, nota }),
       signal,
     });
   } catch (e) {

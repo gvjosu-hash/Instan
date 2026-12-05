@@ -31,12 +31,50 @@ const ESTILO_ESTADO: Record<string, string> = {
 
 interface Props {
   respuesta: RespuestaValuacion;
-  miniatura: string;
+  miniaturas: string[];
   nota: string;
   onNueva: () => void;
 }
 
-export default function Resultado({ respuesta, miniatura, nota, onNueva }: Props) {
+/** Barra visual del rango: mínimo y máximo en los extremos, promedio marcado y precio nuevo como referencia. */
+function BarraRango({ minimo, promedio, maximo, nuevo }: { minimo: number; promedio: number; maximo: number; nuevo: number | null }) {
+  const tope = Math.max(maximo, nuevo ?? 0) * 1.05 || 1;
+  const pct = (n: number) => `${Math.min(100, Math.max(0, (n / tope) * 100))}%`;
+  return (
+    <div className="mt-5">
+      <div className="relative h-2.5 rounded-full bg-titanio-800">
+        <div
+          className="absolute inset-y-0 rounded-full bg-gradient-to-r from-precio-fuerte/70 to-precio"
+          style={{ left: pct(minimo), width: `calc(${pct(maximo)} - ${pct(minimo)})` }}
+        />
+        <span
+          className="absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white ring-4 ring-precio/40"
+          style={{ left: pct(promedio) }}
+          title="Promedio"
+        />
+        {nuevo && nuevo > 0 && (
+          <span className="absolute -top-1 h-4.5 w-0.5 -translate-x-1/2 rounded bg-naranja-400" style={{ left: pct(nuevo) }} title="Nuevo" />
+        )}
+      </div>
+      <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.7rem] text-titanio-400">
+        <span className="flex items-center gap-1.5">
+          <span className="h-1.5 w-4 rounded-full bg-precio" /> Rango usado
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="size-2.5 rounded-full bg-white ring-2 ring-precio/40" /> Promedio
+        </span>
+        {nuevo && nuevo > 0 ? (
+          <span className="flex items-center gap-1.5">
+            <span className="h-3 w-0.5 rounded bg-naranja-400" /> Precio nuevo
+          </span>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+export default function Resultado({ respuesta, miniaturas, nota, onNueva }: Props) {
+  const miniatura = miniaturas[0] ?? "";
   const { valuacion: v, identificacion: i, meta } = respuesta;
   const [copiado, setCopiado] = useState(false);
   const sinValor = v.valor_estimado_usado.maximo === 0;
@@ -76,10 +114,17 @@ export default function Resultado({ respuesta, miniatura, nota, onNueva }: Props
     <section className="flex flex-col gap-4 pb-2 lg:grid lg:grid-cols-[1.1fr_1fr] lg:items-start lg:gap-6">
       <div className="flex flex-col gap-4">
         {/* Tarjeta principal */}
-        <article className="superficie overflow-hidden rounded-3xl">
+        <article className="tarjeta-precio animate-entrada overflow-hidden rounded-[1.75rem]">
           <div className="flex gap-4 p-4 pb-0">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={miniatura} alt="" className="size-20 shrink-0 rounded-2xl object-cover ring-1 ring-titanio-600" />
+            <div className="relative shrink-0">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={miniatura} alt="" className="size-20 rounded-2xl object-cover ring-1 ring-titanio-600" />
+              {miniaturas.length > 1 && (
+                <span className="absolute -right-1.5 -bottom-1.5 rounded-full bg-titanio-950 px-1.5 py-0.5 text-[0.65rem] font-bold text-titanio-100 ring-1 ring-titanio-600">
+                  {miniaturas.length} fotos
+                </span>
+              )}
+            </div>
             <div className="min-w-0 flex-1">
               <p className="text-xs font-medium tracking-wider text-naranja-500 uppercase">{i.categoria}</p>
               <h2 className="mt-0.5 text-lg leading-snug font-semibold text-titanio-100">{v.nombre_articulo}</h2>
@@ -95,7 +140,7 @@ export default function Resultado({ respuesta, miniatura, nota, onNueva }: Props
             {esEstimacion && (
               <p className="mb-3 flex items-start gap-2 rounded-xl bg-amber-400/10 px-3 py-2 text-xs leading-relaxed text-amber-200 ring-1 ring-amber-400/30">
                 <Sparkles className="mt-0.5 size-3.5 shrink-0" />
-                Estimación de la IA a partir de la descripción de la foto, sin precios en vivo. Verifica con los enlaces de búsqueda.
+                Estimación de la IA a partir de la descripción {miniaturas.length > 1 ? "de las fotos" : "de la foto"}, sin precios en vivo. Verifica con los enlaces de búsqueda.
               </p>
             )}
             <p className="text-sm text-titanio-400">Valor estimado usado</p>
@@ -103,19 +148,27 @@ export default function Resultado({ respuesta, miniatura, nota, onNueva }: Props
               <p className="mt-1 text-2xl font-semibold text-titanio-200">Sin datos suficientes</p>
             ) : (
               <>
-                <p className="mt-1 text-[2.1rem] leading-none font-bold tracking-tight text-precio sm:text-5xl">
+                <p className="texto-degradado mt-1 text-[2.3rem] leading-none font-extrabold tracking-tight sm:text-5xl">
                   {mxn(v.valor_estimado_usado.minimo)}
-                  <span className="mx-1.5 text-titanio-500">–</span>
+                  <span className="mx-1.5 text-titanio-500 [-webkit-text-fill-color:currentColor]">–</span>
                   {mxn(v.valor_estimado_usado.maximo)}
                 </p>
+                <BarraRango
+                  minimo={v.valor_estimado_usado.minimo}
+                  promedio={v.valor_estimado_usado.promedio}
+                  maximo={v.valor_estimado_usado.maximo}
+                  nuevo={v.precio_nuevo_referencia}
+                />
                 <div className="mt-4 grid grid-cols-2 gap-3">
-                  <div className="rounded-2xl bg-titanio-900 p-3 ring-1 ring-titanio-700">
-                    <p className="text-xs text-titanio-400">Promedio de mercado</p>
+                  <div className="rounded-2xl bg-titanio-900/80 p-3 ring-1 ring-titanio-700">
+                    <p className="flex items-center gap-1.5 text-xs text-titanio-400">
+                      <span className="size-2 rounded-full bg-white ring-2 ring-precio/40" /> Promedio de mercado
+                    </p>
                     <p className="text-xl font-semibold text-titanio-100">{mxn(v.valor_estimado_usado.promedio)}</p>
                   </div>
-                  <div className="rounded-2xl bg-titanio-900 p-3 ring-1 ring-titanio-700">
+                  <div className="rounded-2xl bg-titanio-900/80 p-3 ring-1 ring-titanio-700">
                     <p className="flex items-center gap-1 text-xs text-titanio-400">
-                      <Tag className="size-3" /> Nuevo (referencia)
+                      <Tag className="size-3 text-naranja-400" /> Nuevo (referencia)
                     </p>
                     <p className="text-xl font-semibold text-titanio-200">{mxn(v.precio_nuevo_referencia)}</p>
                   </div>
@@ -126,10 +179,18 @@ export default function Resultado({ respuesta, miniatura, nota, onNueva }: Props
         </article>
 
         {/* Desglose del estado detectado */}
-        <article className="superficie rounded-3xl p-5">
+        <article className="superficie animate-entrada rounded-[1.75rem] p-5 [animation-delay:80ms]">
           <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-titanio-200">
-            <BadgeCheck className="size-4 text-naranja-500" /> Lo que detecté en la foto
+            <BadgeCheck className="size-4 text-naranja-500" /> Lo que detecté {miniaturas.length > 1 ? `en ${miniaturas.length} fotos` : "en la foto"}
           </h3>
+          {miniaturas.length > 1 && (
+            <div className="-mx-1 mb-4 flex gap-2 overflow-x-auto px-1 [scrollbar-width:none]">
+              {miniaturas.map((m, n) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img key={n} src={m} alt={`Foto ${n + 1}`} className="size-14 shrink-0 rounded-xl object-cover ring-1 ring-titanio-600" />
+              ))}
+            </div>
+          )}
           <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
             <div>
               <dt className="text-titanio-400">Marca</dt>
@@ -171,7 +232,7 @@ export default function Resultado({ respuesta, miniatura, nota, onNueva }: Props
 
       <div className="flex flex-col gap-4">
         {/* Comparables */}
-        <article className="superficie rounded-3xl p-5">
+        <article className="superficie animate-entrada rounded-[1.75rem] p-5 [animation-delay:160ms]">
           <h3 className="mb-1 text-sm font-semibold text-titanio-200">
             {esEstimacion ? "Verifica el precio en estas tiendas" : "Comparables encontrados en internet"}
           </h3>
@@ -220,7 +281,7 @@ export default function Resultado({ respuesta, miniatura, nota, onNueva }: Props
           <button
             type="button"
             onClick={copiar}
-            className="flex h-14 items-center justify-center gap-2 rounded-2xl border border-titanio-600 bg-titanio-850 font-medium text-titanio-100 active:scale-[0.98]"
+            className="boton-secundario flex h-14 items-center justify-center gap-2 rounded-2xl font-medium text-titanio-100 transition"
           >
             {copiado ? <Check className="size-5 text-precio" /> : <ClipboardCopy className="size-5" />}
             {copiado ? "¡Copiado!" : "Copiar resumen"}
@@ -228,7 +289,7 @@ export default function Resultado({ respuesta, miniatura, nota, onNueva }: Props
           <button
             type="button"
             onClick={compartir}
-            className="flex h-14 items-center justify-center gap-2 rounded-2xl border border-titanio-600 bg-titanio-850 font-medium text-titanio-100 active:scale-[0.98]"
+            className="boton-secundario flex h-14 items-center justify-center gap-2 rounded-2xl font-medium text-titanio-100 transition"
           >
             <Share2 className="size-5" /> Compartir
           </button>
@@ -236,7 +297,7 @@ export default function Resultado({ respuesta, miniatura, nota, onNueva }: Props
         <button
           type="button"
           onClick={onNueva}
-          className="flex h-16 w-full items-center justify-center gap-3 rounded-2xl bg-naranja-500 text-lg font-semibold text-titanio-950 shadow-lg shadow-naranja-500/20 active:scale-[0.98] hover:bg-naranja-400"
+          className="boton-primario flex h-16 w-full items-center justify-center gap-3 rounded-2xl text-lg font-bold transition"
         >
           <Camera className="size-6" /> Valuar otro artículo
         </button>

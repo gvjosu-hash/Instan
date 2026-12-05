@@ -15,7 +15,7 @@ interface Props {
 
 export default function Historial({ registros, cargando, nube, onAbrir, onEliminar, onVaciar }: Props) {
   return (
-    <section className="flex flex-1 flex-col gap-4">
+    <section className="animate-entrada flex flex-1 flex-col gap-4">
       <div className="flex items-end justify-between pt-2">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Historial</h1>
@@ -56,8 +56,15 @@ export default function Historial({ registros, cargando, nube, onAbrir, onElimin
             return (
               <li key={r.id} className="superficie flex items-center gap-3 rounded-2xl p-3">
                 <button type="button" onClick={() => onAbrir(r)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={r.miniatura} alt="" className="size-16 shrink-0 rounded-xl object-cover ring-1 ring-titanio-600" />
+                  <div className="relative shrink-0">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={r.miniatura} alt="" className="size-16 rounded-xl object-cover ring-1 ring-titanio-600" />
+                    {(r.miniaturas?.length ?? 1) > 1 && (
+                      <span className="absolute -right-1 -bottom-1 rounded-full bg-titanio-950 px-1.5 text-[0.6rem] font-bold text-titanio-200 ring-1 ring-titanio-600">
+                        ×{r.miniaturas!.length}
+                      </span>
+                    )}
+                  </div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-medium text-titanio-100">{v.nombre_articulo}</p>
                     <p className="text-sm font-semibold text-precio">

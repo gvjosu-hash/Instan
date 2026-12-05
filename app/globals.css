@@ -28,6 +28,21 @@
     0% { transform: translateX(-100%); }
     100% { transform: translateX(250%); }
   }
+  --animate-escaneo: escaneo 2.4s ease-in-out infinite;
+  @keyframes escaneo {
+    0%, 100% { top: 8%; opacity: 0.2; }
+    50% { top: 88%; opacity: 1; }
+  }
+  --animate-entrada: entrada 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  @keyframes entrada {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: none; }
+  }
+  --animate-pulso-suave: pulso-suave 2.6s ease-in-out infinite;
+  @keyframes pulso-suave {
+    0%, 100% { box-shadow: 0 0 0 0 rgb(255 107 19 / 0.35); }
+    50% { box-shadow: 0 0 0 10px rgb(255 107 19 / 0); }
+  }
 }
 
 :root {
@@ -45,6 +60,12 @@ body {
 body {
   min-height: 100dvh;
   font-feature-settings: "tnum" 1;
+  /* Resplandor cálido arriba y frío abajo sobre el fondo titanio */
+  background:
+    radial-gradient(60rem 28rem at 50% -8rem, rgb(255 107 19 / 0.13), transparent 70%),
+    radial-gradient(50rem 30rem at 100% 110%, rgb(16 185 129 / 0.07), transparent 70%),
+    var(--color-titanio-950);
+  background-attachment: fixed;
 }
 
 /* Textura metálica sutil para superficies "titanio" */
@@ -53,6 +74,61 @@ body {
     linear-gradient(180deg, rgb(255 255 255 / 0.035), rgb(255 255 255 / 0) 40%),
     var(--color-titanio-850);
   border: 1px solid var(--color-titanio-700);
+}
+
+/* Efecto vidrio para barras flotantes */
+.vidrio {
+  background: rgb(17 19 22 / 0.72);
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  border: 1px solid rgb(255 255 255 / 0.07);
+}
+
+/* Variante más opaca para la barra inferior (el contenido pasa por debajo) */
+.vidrio-fuerte {
+  background: rgb(14 16 19 / 0.94);
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  border: 1px solid rgb(255 255 255 / 0.08);
+}
+
+/* Botón principal: naranja con brillo superior */
+.boton-primario {
+  background: linear-gradient(180deg, #ff8a3d 0%, #ff6b13 55%, #ec5a07 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.35),
+    0 10px 28px -8px rgb(255 107 19 / 0.55);
+  color: #140a03;
+}
+.boton-primario:active {
+  transform: scale(0.98);
+}
+
+/* Botón secundario de vidrio titanio */
+.boton-secundario {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.06), rgb(255 255 255 / 0.02));
+  border: 1px solid var(--color-titanio-600);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06);
+}
+.boton-secundario:active {
+  transform: scale(0.98);
+}
+
+/* Tarjeta de precio con borde degradado esmeralda */
+.tarjeta-precio {
+  position: relative;
+  background:
+    radial-gradient(30rem 12rem at 0% 0%, rgb(16 185 129 / 0.12), transparent 70%),
+    linear-gradient(180deg, rgb(255 255 255 / 0.04), rgb(255 255 255 / 0) 40%),
+    var(--color-titanio-850);
+  border: 1px solid rgb(52 211 153 / 0.25);
+}
+
+.texto-degradado {
+  background: linear-gradient(90deg, #6ee7b7, #34d399 40%, #10b981);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 .pb-seguro {
